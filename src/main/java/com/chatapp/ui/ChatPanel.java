@@ -449,22 +449,28 @@ public class ChatPanel extends StackPane {
      */
     private void sendActualFile(File file, String fileName) {
         new Thread(() -> {
-            try (Socket s = new Socket("localhost", 5556);
-                 DataOutputStream dos = new DataOutputStream(s.getOutputStream());
-                 FileInputStream fis = new FileInputStream(file)) {
+            try {
+                // [FIX] Lấy IP Server thực tế từ NetworkManager
+                String serverIp = networkManager.getServerIp();
 
-                dos.writeUTF(networkManager.getMyUsername());
-                dos.writeUTF(fileName);
-                dos.writeLong(file.length());
-                byte[] buf = new byte[4096];
-                int read;
-                while ((read = fis.read(buf)) != -1) dos.write(buf, 0, read);
+                // Kết nối tới IP Server thay vì localhost
+                try (Socket s = new Socket(serverIp, 5556);
+                     DataOutputStream dos = new DataOutputStream(s.getOutputStream());
+                     FileInputStream fis = new FileInputStream(file)) {
+
+                    dos.writeUTF(networkManager.getMyUsername());
+                    dos.writeUTF(fileName);
+                    dos.writeLong(file.length());
+                    byte[] buf = new byte[4096];
+                    int read;
+                    while ((read = fis.read(buf)) != -1) dos.write(buf, 0, read);
+                }
             } catch (Exception e) {
                 e.printStackTrace();
+                Platform.runLater(() -> showAlert("Lỗi gửi file: " + e.getMessage()));
             }
         }).start();
     }
-
     /**
      * Hiển thị bảng chọn Emoji.
      */
